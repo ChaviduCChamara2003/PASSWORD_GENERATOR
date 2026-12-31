@@ -8,29 +8,28 @@ const symbolsCheckbox = document.getElementById("symbols");
 const generateButton = document.getElementById("generate-btn");
 const copyButton = document.getElementById("copy-btn");
 const strengthBar = document.querySelector(".strength-bar");
-const strengthText = document.querySelector(".strength-container p");
 const strengthLabel = document.getElementById("strength-label");
 
-const uppercaseletters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const lowercaseletters = "abcdefghijklmnopqrstuvwxyz";
+const uppercaseLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const lowercaseLetters = "abcdefghijklmnopqrstuvwxyz";
 const numberCharacters = "0123456789";
 const symbolCharacters = "!@#$%^&*()-_=+[]{}|;:,.<>?/";
 
-lengthSlider.addeventListner("input", () => {
+lengthSlider.addEventListener("input", () => {
   lengthDisplay.textContent = lengthSlider.value;
 });
-generateButton.addeventListner("click", makePassword);
+generateButton.addEventListener("click", makePassword);
 
 function makePassword() {
-  const length = number(lengthSlider.value);
+  const length = Number(lengthSlider.value);
   const includeUppercase = uppercaseCheckbox.checked;
-  const includeLowecase = lowecaseCheckbox.checked;
+  const includeLowercase = lowercaseCheckbox.checked;
   const includeNumbers = numbersCheckbox.checked;
   const includeSymbols = symbolsCheckbox.checked;
 
   if (
     !includeUppercase &&
-    !includeLowecase &&
+    !includeLowercase &&
     !includeNumbers &&
     !includeSymbols
   ) {
@@ -41,7 +40,7 @@ function makePassword() {
   const newPassword = createRandomPassword(
     length,
     includeUppercase,
-    includeLowecase,
+    includeLowercase,
     includeNumbers,
     includeSymbols,
   );
@@ -52,15 +51,15 @@ function makePassword() {
 function updateStrengthMeter(password) {
   const passwordlength = password.length;
   const hasUppercase = /[A-Z]/.test(password);
-  const hasLowerrcase = /[a-z]/.test(password);
+  const hasLowercase = /[a-z]/.test(password);
   const hasNumbers = /[0-9]/.test(password);
-  const hasSymbols = /[!@#$%^&*()-_=+[\]{}|;:,.<>?]/.test(password);
+  const hasSymbols = /[!@#$%^&*()\-_=+\[\]{}|;:,.<>/?]/.test(password);
 
   let strengthScore = 0;
   strengthScore += Math.min(passwordlength * 2, 40);
 
   if (hasUppercase) strengthScore += 15;
-  if (hasLowerrcase) strengthScore += 15;
+  if (hasLowercase) strengthScore += 15;
   if (hasNumbers) strengthScore += 15;
   if (hasSymbols) strengthScore += 15;
 
@@ -85,19 +84,19 @@ function updateStrengthMeter(password) {
   }
 
   strengthBar.style.backgroundColor = barColor;
-  strengthLabelText.textContent = strengthLabelText;
+  strengthLabel.textContent = strengthLabelText;
 }
 
 function createRandomPassword(
   length,
   includeUppercase,
-  includeLowecase,
+  includeLowercase,
   includeNumbers,
   includeSymbols,
 ) {
   let allCharacters = "";
   if (includeUppercase) allCharacters += uppercaseLetters;
-  if (includeLowecase) allCharacters += lowercaseLetters;
+  if (includeLowercase) allCharacters += lowercaseLetters;
   if (includeNumbers) allCharacters += numberCharacters;
   if (includeSymbols) allCharacters += symbolCharacters;
 
@@ -109,15 +108,46 @@ function createRandomPassword(
   return password;
 }
 
-windows.addeventListner("DOMContentLoaded", makePassword);
+window.addEventListener("DOMContentLoaded", makePassword);
 
-copyButton.addeventListner("click", () => {
-  if (!passwordInput.Value) return;
-  navigator.clipboard
-    .writeText(passwordInput.value)
-    .then(() => showCopySuccess())
-    .catch((error) => console.log("could not copy", error));
+copyButton.addEventListener("click", async () => {
+  if (!passwordInput.value) return;
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(passwordInput.value);
+      } catch (error) {
+        if (!copyWithFallback(passwordInput.value)) throw error;
+      }
+    } else if (!copyWithFallback(passwordInput.value)) {
+      throw new Error("Clipboard access is unavailable.");
+    }
+
+    showCopySuccess();
+  } catch (error) {
+    console.error("Could not copy password:", error);
+    alert("Could not copy the password. Please copy it manually.");
+  }
 });
+
+function copyWithFallback(text) {
+  const temporaryInput = document.createElement("textarea");
+  temporaryInput.value = text;
+  temporaryInput.setAttribute("readonly", "");
+  temporaryInput.style.position = "fixed";
+  temporaryInput.style.opacity = "0";
+  document.body.appendChild(temporaryInput);
+  temporaryInput.select();
+
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } finally {
+    temporaryInput.remove();
+  }
+  return copied;
+}
 
 function showCopySuccess() {
   copyButton.classList.remove("far", "fa-copy");
@@ -128,5 +158,5 @@ function showCopySuccess() {
     copyButton.classList.remove("fas", "fa-check");
     copyButton.classList.add("far", "fa-copy");
     copyButton.style.color = "";
-  }, 1500);
+  }, 500);
 }
